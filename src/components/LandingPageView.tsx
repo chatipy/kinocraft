@@ -128,10 +128,10 @@ const AGENT_TABS = [
     label: 'Install Skill',
     description: 'Auto-discovered by Claude Code, Antigravity, OpenAI Codex, and Cursor.',
     code: `# Add KinoCraft skills & 500 templates to your agent workspace
-npx skills add your-org/kinocraft
+npx skills add chatipy/kinocraft
 
 # Or install the open-source SDK & CLI directly
-npm install github:your-org/kinocraft`,
+npm install github:chatipy/kinocraft`,
   },
   {
     id: 'cli',
@@ -1038,6 +1038,14 @@ export function LandingPageView({ onNavigate, onSelectTemplate }: LandingPageVie
                   {label}
                 </button>
               ))}
+              <a
+                href="https://github.com/chatipy/kinocraft"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-amber-400 transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 rounded-sm"
+              >
+                GitHub
+              </a>
             </div>
           </div>
         </footer>

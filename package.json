@@ -4,6 +4,14 @@
   "description": "Open-source video editing studio, style builder, 500 templates, and 300+ copyright-free motion, keyframe, B-roll, music & SFX assets for browser and AI coding agents (Claude Code, Antigravity, Codex).",
   "license": "MIT",
   "type": "module",
+  "homepage": "https://github.com/chatipy/kinocraft#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/chatipy/kinocraft.git"
+  },
+  "bugs": {
+    "url": "https://github.com/chatipy/kinocraft/issues"
+  },
   "keywords": [
     "video-editing",
     "motion-graphics",

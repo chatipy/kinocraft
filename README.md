@@ -7,6 +7,7 @@ Open-source (**MIT**) video editing studio, style builder, and 100% copyright-fr
 | Category | Count | Details |
 | --- | ---: | --- |
 | **Video Templates** | **500** | Multi-track templates across 10 categories, 8 design styles, and 4 aspect ratios (`16:9`, `9:16`, `1:1`, `4:5`) |
+| **After Effects** | **20** | Real-time 60fps compositing adjustment layers (`CC Light Sweep`, `Anamorphic Flare`, `Deep Glow`, `Saber`, `RGB Prism`, `VHS Tracking`, `CC Snowfall/Rainfall`, `Echo Trails`) |
 | **Motion Graphics** | **100** | 20 live canvas engines (Lower Thirds, HUD/REC, Audio Bars, VU Meters, Ring Gauges, Marquees, Callouts, Countdowns, Quote Cards) |
 | **Animation & Keyframes** | **100** | Real cubic-bezier easing curves (`[x1, y1, x2, y2]`), frame-stepping, and continuous loop presets |
 | **B-Roll & Cutaways** | **100** | 100% copyright-free cinema plates with Ken Burns motion, optical grades, and `full`, `letterbox`, `pip-corner`, `split-left`, `split-right` layouts |
@@ -22,7 +23,7 @@ This repository includes native skill manifests and instructions for all major a
 
 - **Universal Agent Skills CLI** (`Claude Code`, `Codex`, `Antigravity`, `Cursor`, etc.):
   ```bash
-  npx skills add <your-github-username>/kinocraft
+  npx skills add chatipy/kinocraft
   ```
 - **Claude Code**:
   Auto-discovers `.claude/skills/kinocraft-video-studio/SKILL.md` and `CLAUDE.md` when cloned or installed into a workspace.
@@ -32,7 +33,7 @@ This repository includes native skill manifests and instructions for all major a
   Auto-discovers `.agents/skills/kinocraft-video-studio/SKILL.md` and `AGENTS.md`.
 - **Install directly from GitHub via npm**:
   ```bash
-  npm install github:<your-github-username>/kinocraft
+  npm install github:chatipy/kinocraft
   ```
 
 ---
@@ -120,20 +121,14 @@ Open `http://localhost:3000` to use the 60fps HTML5 Canvas compositor, multi-tra
 
 ---
 
-## Publish This Repo to GitHub
+## Repository & Community
+
+- **GitHub Repository**: [https://github.com/chatipy/kinocraft](https://github.com/chatipy/kinocraft)
+
+Install KinoCraft templates, styles, After Effects, and copyright-free assets directly in Claude Code, Antigravity, or Codex:
 
 ```bash
-git init
-git add .
-git commit -m "feat: initial open-source release of KinoCraft Video Studio & Agent Skills"
-git branch -M main
-gh repo create kinocraft --public --source=. --remote=origin --push
-```
-
-After pushing, anyone can install your templates, styles, and assets directly in Claude Code, Antigravity, or Codex with:
-
-```bash
-npx skills add <your-github-username>/kinocraft
+npx skills add chatipy/kinocraft
 ```
 
 ## License
