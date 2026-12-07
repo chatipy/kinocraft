@@ -1,0 +1,6 @@
+{
+  "name": "KinoCraft",
+  "description": "Free video editing studio, style builder, and curated library for motion graphics, kinetic titles, animated captions, VFX color grading, and broadcast sound effects.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

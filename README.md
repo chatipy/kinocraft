@@ -1,11 +1,141 @@
-<div align="center">
+# KinoCraft Video Studio
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+Open-source (**MIT**) video editing studio, style builder, and 100% copyright-free asset toolkit built for both browser editing and **agentic coding apps** (**Claude Code**, **Antigravity**, **OpenAI Codex**, **Cursor**, and custom Node/TypeScript pipelines).
 
-  <h1>Built with AI Studio</h2>
+## What's Inside (100% Copyright-Free & Open Source)
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+| Category | Count | Details |
+| --- | ---: | --- |
+| **Video Templates** | **500** | Multi-track templates across 10 categories, 8 design styles, and 4 aspect ratios (`16:9`, `9:16`, `1:1`, `4:5`) |
+| **Motion Graphics** | **100** | 20 live canvas engines (Lower Thirds, HUD/REC, Audio Bars, VU Meters, Ring Gauges, Marquees, Callouts, Countdowns, Quote Cards) |
+| **Animation & Keyframes** | **100** | Real cubic-bezier easing curves (`[x1, y1, x2, y2]`), frame-stepping, and continuous loop presets |
+| **B-Roll & Cutaways** | **100** | 100% copyright-free cinema plates with Ken Burns motion, optical grades, and `full`, `letterbox`, `pip-corner`, `split-left`, `split-right` layouts |
+| **Background Music** | **10** | Copyright-free generative stereo tracks (`44.1kHz` 16-bit WAV export + synced timeline playback) |
+| **Sound Effects (SFX)** | **14** | Procedural Web Audio SFX deck (Whooshes, Sub Booms, Braaams, Risers, UI Pops, Shutter, Vinyl) with WAV export |
+| **Film LUTs & Style Kits** | **14** | 8 Film LUT color profiles (`Kodak 2383`, `Teal & Orange`, `Tokyo Twilight`, `Silver Halide Noir`, etc.) + 6 Style Kits + custom Style Builder |
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+---
 
-</div>
+## Install for Agentic Apps (Claude Code, Antigravity, Codex)
+
+This repository includes native skill manifests and instructions for all major agent platforms:
+
+- **Universal Agent Skills CLI** (`Claude Code`, `Codex`, `Antigravity`, `Cursor`, etc.):
+  ```bash
+  npx skills add <your-github-username>/kinocraft
+  ```
+- **Claude Code**:
+  Auto-discovers `.claude/skills/kinocraft-video-studio/SKILL.md` and `CLAUDE.md` when cloned or installed into a workspace.
+- **Google Antigravity**:
+  Auto-discovers `.agent/skills/kinocraft-video-studio/SKILL.md` and root `SKILL.md`.
+- **OpenAI Codex**:
+  Auto-discovers `.agents/skills/kinocraft-video-studio/SKILL.md` and `AGENTS.md`.
+- **Install directly from GitHub via npm**:
+  ```bash
+  npm install github:<your-github-username>/kinocraft
+  ```
+
+---
+
+## Headless Agent CLI
+
+Agents and developers can query all 800+ templates, styles, and assets directly from the terminal with structured `--json` output:
+
+```bash
+# View full inventory counts and categories
+npm run kinocraft -- stats
+
+# Search 500 video templates
+npm run kinocraft -- templates --category "Reels & Shorts" --ratio 9:16 --limit 10 --json
+
+# Browse 100 copyright-free B-roll & cutaways, 10 music tracks, 100 motion graphics, or 100 keyframes
+npm run kinocraft -- assets --category broll --sub "Urban & Nightlife" --limit 10 --json
+npm run kinocraft -- assets --category music --json
+npm run kinocraft -- assets --category animation --sub "Bounce & Spring" --json
+
+# List Style Kits and Film LUT profiles
+npm run kinocraft -- styles
+
+# Inspect full JSON specification for any template, asset, style kit, or LUT
+npm run kinocraft -- inspect tpl-001
+
+# Compose a full video project JSON + SRT captions + ready-to-run FFmpeg render command
+npm run kinocraft -- compose \
+  --template tpl-001 \
+  --style kit-creator-viral \
+  --broll broll-001,broll-011 \
+  --music bgm-tokyo-lofi \
+  --headline "MIDNIGHT IN TOKYO" \
+  --captions "Every frame tells a story|Edited with KinoCraft" \
+  --out project.json \
+  --srt captions.srt \
+  --ffmpeg
+
+# Export the complete searchable catalog as one JSON file
+npm run kinocraft -- export-catalog --out kinocraft-catalog.json
+```
+
+---
+
+## Programmatic TypeScript / Node SDK
+
+Import KinoCraft's headless SDK (`src/sdk/index.ts` or `kinocraft-video-studio/sdk`) inside any Node.js, Remotion, FFmpeg, or AI agent script:
+
+```ts
+import {
+  KINOCRAFT_MANIFEST,
+  searchTemplates,
+  searchAssets,
+  composeProject,
+  generateSrtFromClips,
+  generateFfmpegFilterRecipe,
+} from 'kinocraft-video-studio/sdk';
+
+const [template] = searchTemplates({ category: 'YouTube & Creators', limit: 1 });
+const [broll] = searchAssets({ category: 'broll', subCategory: 'Creator & Workspace', limit: 1 });
+const [music] = searchAssets({ category: 'music', limit: 1 });
+
+const project = composeProject({
+  templateId: template.id,
+  brollIds: [broll.id],
+  musicId: music.id,
+  headline: 'OPEN SOURCE VIDEO STUDIO',
+  captionLines: ['Zero watermarks', '100% copyright free'],
+});
+
+const srt = generateSrtFromClips(project.clips);
+const { command } = generateFfmpegFilterRecipe(project, 'input.mp4', 'output.mp4');
+```
+
+---
+
+## Run the Interactive Browser Studio
+
+```bash
+npm install
+npm run dev
+```
+
+Open `http://localhost:3000` to use the 60fps HTML5 Canvas compositor, multi-track drag/resize timeline, Style Builder, 500-Template Library, Asset Library, SFX Deck, and WebM/PNG/SRT/WAV exporter.
+
+---
+
+## Publish This Repo to GitHub
+
+```bash
+git init
+git add .
+git commit -m "feat: initial open-source release of KinoCraft Video Studio & Agent Skills"
+git branch -M main
+gh repo create kinocraft --public --source=. --remote=origin --push
+```
+
+After pushing, anyone can install your templates, styles, and assets directly in Claude Code, Antigravity, or Codex with:
+
+```bash
+npx skills add <your-github-username>/kinocraft
+```
+
+## License
+
+MIT — see [LICENSE](./LICENSE). All code, templates, style kits, generated B-roll plates, and procedural audio engines are open source and free for personal and commercial use.
