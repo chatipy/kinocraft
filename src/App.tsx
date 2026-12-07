@@ -278,6 +278,24 @@ export default function App() {
         return;
       }
 
+      if (asset.category === 'after-effects' && asset.clipTemplate) {
+        const id = `ae-${Date.now()}`;
+        const dur = Math.min(asset.clipTemplate.duration, SEQUENCE_DURATION);
+        const start = Math.min(Math.max(0, SEQUENCE_DURATION - dur), Number(atTime.toFixed(2)));
+        const nextClip: TimelineClip = {
+          ...asset.clipTemplate,
+          id,
+          start,
+          duration: dur,
+          enabled: true,
+        };
+        setClips((prev) => [...prev, nextClip]);
+        setSelectedClipId(id);
+        setCurrentTime(start + Math.min(1.0, dur * 0.35));
+        showToast(`Added After Effects layer "${asset.title}" to timeline`);
+        return;
+      }
+
       if (asset.clipTemplate) {
         const id = `clip-${Date.now()}`;
         const dur = Math.min(asset.clipTemplate.duration, SEQUENCE_DURATION);

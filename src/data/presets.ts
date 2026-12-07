@@ -1,3 +1,4 @@
+import { AFTER_EFFECTS_ASSETS } from './afterEffectsCatalog';
 import { ANIMATION_KEYFRAMES_ASSETS } from './animationsCatalog';
 import { BACKGROUND_MUSIC_ASSETS } from './backgroundMusicCatalog';
 import { BROLL_CUTAWAYS_ASSETS, BROLL_PLATE_SOURCES } from './brollCatalog';
@@ -554,6 +555,9 @@ export const SFX_CATALOG: SfxCatalogItem[] = [
 ];
 
 export const LIBRARY_ASSETS: LibraryAsset[] = [
+  // 20 After Effects Compositing Presets
+  ...AFTER_EFFECTS_ASSETS,
+
   // 100 Curated Motion Graphics
   ...MOTION_GRAPHICS_ASSETS,
 

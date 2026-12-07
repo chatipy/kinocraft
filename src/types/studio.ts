@@ -106,6 +106,43 @@ export type SfxKind =
   | 'reverse-swell'
   | 'vinyl-crackle';
 
+export type AfterEffectKind =
+  | 'cc-light-sweep'
+  | 'anamorphic-flare'
+  | 'deep-glow'
+  | 'saber-energy'
+  | 'rgb-prism-split'
+  | 'radial-zoom-blur'
+  | 'vhs-tracking-glitch'
+  | 'film-burn-leak'
+  | 'cinema-dust-particles'
+  | 'cc-snowfall'
+  | 'cc-rainfall'
+  | 'halftone-dots'
+  | 'crt-phosphor-grid'
+  | 'vegas-stroke-chase'
+  | 'strobe-shutter'
+  | 'digital-glitch-blocks'
+  | 'lens-iris-vignette'
+  | 'prism-light-refraction'
+  | 'cinema-flash-transition'
+  | 'echo-trail-rings';
+
+export interface AfterEffectPreset {
+  id: string;
+  title: string;
+  subCategory: string;
+  kind: AfterEffectKind;
+  aeReference: string;
+  accentColor: string;
+  secondaryColor: string;
+  intensity: number; // 0 to 100
+  speed: number; // 0.25 to 3.0
+  duration: number;
+  description: string;
+  trending?: boolean;
+}
+
 export type LutPresetId =
   | 'neutral'
   | 'kodak-2383'
@@ -197,6 +234,12 @@ export interface TimelineClip {
   brollTintAlpha?: number;
   brollFadeDuration?: number;
   brollCameraMove?: string;
+
+  // After Effects compositing adjustment layer
+  afterEffectKind?: AfterEffectKind;
+  afterEffectIntensity?: number; // 0 to 100
+  afterEffectSpeed?: number; // 0.25 to 3.0
+  afterEffectSecondaryColor?: string;
 }
 
 export interface FootagePlate {
@@ -251,7 +294,7 @@ export interface KeyframePreset {
 export interface LibraryAsset {
   id: string;
   title: string;
-  category: 'motion' | 'animation' | 'text' | 'caption' | 'vfx' | 'sfx' | 'music' | 'broll';
+  category: 'motion' | 'animation' | 'after-effects' | 'text' | 'caption' | 'vfx' | 'sfx' | 'music' | 'broll';
   subCategory: string;
   duration: number;
   meta: string;
@@ -259,6 +302,7 @@ export interface LibraryAsset {
   trending?: boolean;
   clipTemplate?: Omit<TimelineClip, 'id' | 'start' | 'enabled'>;
   keyframePreset?: KeyframePreset;
+  afterEffectPreset?: AfterEffectPreset;
   vfxPreset?: Partial<VfxSettings>;
   sfxPreset?: {
     kind: SfxKind;

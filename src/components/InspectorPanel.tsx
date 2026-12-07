@@ -132,17 +132,19 @@ export function InspectorPanel({
             {/* Clip Header */}
             <div className="space-y-1">
               <p className="text-xs text-[#8C95A8]">
-                {selectedClip.track === 'text'
-                  ? 'Text Title Layer'
-                  : selectedClip.track === 'caption'
-                    ? 'Animated Caption Layer'
-                    : selectedClip.track === 'motion'
-                      ? 'Motion Graphic Layer'
-                      : selectedClip.track === 'broll'
-                        ? 'Copyright-Free B-Roll Cutaway'
-                        : selectedClip.track === 'music'
-                          ? 'Copyright-Free Background Music'
-                          : 'Synthesized SFX Clip'}
+                {selectedClip.afterEffectKind
+                  ? 'After Effects Adjustment Layer'
+                  : selectedClip.track === 'text'
+                    ? 'Text Title Layer'
+                    : selectedClip.track === 'caption'
+                      ? 'Animated Caption Layer'
+                      : selectedClip.track === 'motion'
+                        ? 'Motion Graphic Layer'
+                        : selectedClip.track === 'broll'
+                          ? 'Copyright-Free B-Roll Cutaway'
+                          : selectedClip.track === 'music'
+                            ? 'Copyright-Free Background Music'
+                            : 'Synthesized SFX Clip'}
               </p>
               <input
                 type="text"
@@ -153,7 +155,82 @@ export function InspectorPanel({
               />
             </div>
 
-            {selectedClip.track === 'broll' ? (
+            {selectedClip.afterEffectKind ? (
+              <div className="space-y-5">
+                <div className="rounded-lg border border-[#222836] bg-[#121620] p-3 text-xs text-[#9BA3B4] font-mono-tabular">
+                  Effect Engine · {selectedClip.afterEffectKind}
+                </div>
+
+                <div className="space-y-4">
+                  <SliderField
+                    label="Effect Intensity"
+                    value={selectedClip.afterEffectIntensity ?? 75}
+                    min={10}
+                    max={100}
+                    unit="%"
+                    onChange={(v) => onUpdateClip(selectedClip.id, { afterEffectIntensity: v })}
+                  />
+                  <SliderField
+                    label="Animation Speed"
+                    value={selectedClip.afterEffectSpeed ?? 1}
+                    min={0.25}
+                    max={3}
+                    step={0.05}
+                    unit="x"
+                    onChange={(v) => onUpdateClip(selectedClip.id, { afterEffectSpeed: v })}
+                  />
+                  <SliderField
+                    label="Layer Opacity"
+                    value={Math.round((selectedClip.opacity ?? 1) * 100)}
+                    min={10}
+                    max={100}
+                    unit="%"
+                    onChange={(v) => onUpdateClip(selectedClip.id, { opacity: v / 100 })}
+                  />
+                </div>
+
+                <div className="space-y-2 pt-2 border-t border-[#1A1F29]">
+                  <span className="block text-xs text-[#9BA3B4]">Primary Effect Color</span>
+                  <div className="flex items-center gap-2">
+                    {ACCENT_SWATCHES.map((swatch) => (
+                      <button
+                        key={swatch}
+                        type="button"
+                        aria-label={`Set effect color ${swatch}`}
+                        onClick={() => onUpdateClip(selectedClip.id, { accentColor: swatch, color: swatch })}
+                        style={{ backgroundColor: swatch }}
+                        className={`w-6 h-6 rounded-full cursor-pointer transition-transform ${
+                          (selectedClip.accentColor ?? '#F59E0B') === swatch
+                            ? 'ring-2 ring-white ring-offset-2 ring-offset-[#0D0F14] scale-110'
+                            : 'hover:scale-105'
+                        }`}
+                      />
+                    ))}
+                  </div>
+                </div>
+
+                <div className="space-y-4 pt-2 border-t border-[#1A1F29]">
+                  <SliderField
+                    label="Start Time"
+                    value={selectedClip.start}
+                    min={0}
+                    max={Math.max(0, totalDuration - 0.5)}
+                    step={0.1}
+                    unit="s"
+                    onChange={(v) => onUpdateClip(selectedClip.id, { start: v })}
+                  />
+                  <SliderField
+                    label="Duration"
+                    value={selectedClip.duration}
+                    min={0.5}
+                    max={Math.max(0.5, totalDuration - selectedClip.start)}
+                    step={0.1}
+                    unit="s"
+                    onChange={(v) => onUpdateClip(selectedClip.id, { duration: v })}
+                  />
+                </div>
+              </div>
+            ) : selectedClip.track === 'broll' ? (
               <div className="space-y-5">
                 {selectedClip.brollSrc && (
                   <div className="h-28 rounded-md overflow-hidden border border-[#242A37] bg-[#080A0F] relative">

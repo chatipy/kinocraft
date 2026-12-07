@@ -1,5 +1,5 @@
 import { LUT_PRESETS } from '../data/presets';
-import { FootagePlate, KeyframePreset, TimelineClip, VfxSettings } from '../types/studio';
+import { AfterEffectKind, FootagePlate, KeyframePreset, TimelineClip, VfxSettings } from '../types/studio';
 
 export interface RenderFrameInput {
   ctx: CanvasRenderingContext2D;
@@ -448,7 +448,21 @@ export function renderStudioFrame(input: RenderFrameInput): void {
       applyKeyframeTransform(ctx, clip.keyframePreset, anchorX, anchorY, localTime, clip.duration, refScale);
     }
 
-    if (clip.track === 'motion') {
+    if (clip.afterEffectKind) {
+      drawAfterEffectLayer({
+        ctx,
+        kind: clip.afterEffectKind,
+        width,
+        height,
+        localTime,
+        progress,
+        fadeEnv: fadeEnv * (clip.opacity ?? 1),
+        intensity: clip.afterEffectIntensity ?? 75,
+        speed: clip.afterEffectSpeed ?? 1,
+        accentColor: clip.accentColor ?? clip.color ?? '#F59E0B',
+        secondaryColor: clip.afterEffectSecondaryColor ?? '#38BDF8',
+      });
+    } else if (clip.track === 'motion') {
       drawMotionGraphic(ctx, clip, width, height, localTime, progress, inFactor, fadeEnv, time, totalDuration);
     } else if (clip.track === 'text') {
       drawTextTitle(ctx, clip, width, height, localTime, inFactor, fadeEnv);
@@ -1459,3 +1473,482 @@ function drawAnimatedCaption(
 
   ctx.restore();
 }
+
+export interface AfterEffectRenderInput {
+  ctx: CanvasRenderingContext2D;
+  kind: AfterEffectKind;
+  width: number;
+  height: number;
+  localTime: number;
+  progress: number;
+  fadeEnv: number;
+  intensity: number;
+  speed: number;
+  accentColor: string;
+  secondaryColor: string;
+}
+
+export function drawAfterEffectLayer(input: AfterEffectRenderInput): void {
+  const { ctx, kind, width, height, localTime, progress, fadeEnv, intensity, speed, accentColor, secondaryColor } = input;
+  const strength = clamp01(intensity / 100) * clamp01(fadeEnv);
+  if (strength <= 0.005) return;
+
+  const t = localTime * Math.max(0.2, speed);
+  const ref = Math.min(width, height) / 720;
+
+  ctx.save();
+
+  switch (kind) {
+    case 'cc-light-sweep': {
+      const cycle = ((t * 0.45) % 1.35) - 0.175;
+      const sweepX = width * (cycle * 1.4 - 0.2);
+      const bandW = width * 0.24;
+      ctx.globalCompositeOperation = 'screen';
+      ctx.globalAlpha = strength * 0.85;
+      ctx.translate(sweepX, height * 0.5);
+      ctx.rotate(-0.42);
+      const grad = ctx.createLinearGradient(-bandW, 0, bandW, 0);
+      grad.addColorStop(0, 'rgba(255,255,255,0)');
+      grad.addColorStop(0.35, hexToRgba(secondaryColor, 0.35));
+      grad.addColorStop(0.5, hexToRgba(accentColor, 0.92));
+      grad.addColorStop(0.65, hexToRgba(secondaryColor, 0.35));
+      grad.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(-bandW, -height * 1.2, bandW * 2, height * 2.4);
+      break;
+    }
+
+    case 'anamorphic-flare': {
+      const cx = width * (0.28 + 0.44 * (0.5 + 0.5 * Math.sin(t * 0.85)));
+      const cy = height * (0.34 + 0.16 * Math.cos(t * 0.6));
+      ctx.globalCompositeOperation = 'screen';
+      ctx.globalAlpha = strength * 0.92;
+
+      // Wide horizontal anamorphic streak
+      const streak = ctx.createLinearGradient(0, cy, width, cy);
+      streak.addColorStop(0, 'rgba(0,0,0,0)');
+      streak.addColorStop(Math.max(0.05, cx / width - 0.32), hexToRgba(accentColor, 0.18));
+      streak.addColorStop(clamp01(cx / width), hexToRgba('#FFFFFF', 0.95));
+      streak.addColorStop(Math.min(0.95, cx / width + 0.32), hexToRgba(accentColor, 0.18));
+      streak.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = streak;
+      ctx.fillRect(0, cy - 5 * ref, width, 10 * ref);
+
+      // Soft core halo
+      const core = ctx.createRadialGradient(cx, cy, 0, cx, cy, 160 * ref);
+      core.addColorStop(0, hexToRgba('#FFFFFF', 0.88));
+      core.addColorStop(0.25, hexToRgba(accentColor, 0.55));
+      core.addColorStop(0.65, hexToRgba(secondaryColor, 0.14));
+      core.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = core;
+      ctx.fillRect(0, 0, width, height);
+
+      // Secondary opposite ghost rings
+      for (let i = 1; i <= 3; i++) {
+        const gx = width - cx + (cx - width * 0.5) * (0.35 * i);
+        const gy = height - cy + (cy - height * 0.5) * (0.35 * i);
+        const r = (18 + i * 16) * ref;
+        ctx.strokeStyle = hexToRgba(i === 2 ? secondaryColor : accentColor, 0.28);
+        ctx.lineWidth = 2 * ref;
+        ctx.beginPath();
+        ctx.arc(gx, gy, r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      break;
+    }
+
+    case 'deep-glow': {
+      ctx.globalCompositeOperation = 'screen';
+      const pulse = 0.82 + 0.18 * Math.sin(t * 2.1);
+      ctx.globalAlpha = strength * 0.65 * pulse;
+      const gx = width * (0.5 + 0.12 * Math.sin(t * 0.7));
+      const gy = height * (0.48 + 0.08 * Math.cos(t * 0.5));
+      const outer = ctx.createRadialGradient(gx, gy, 0, gx, gy, Math.max(width, height) * 0.62);
+      outer.addColorStop(0, hexToRgba(accentColor, 0.72));
+      outer.addColorStop(0.45, hexToRgba(secondaryColor, 0.28));
+      outer.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = outer;
+      ctx.fillRect(0, 0, width, height);
+      break;
+    }
+
+    case 'saber-energy': {
+      const pad = 20 * ref;
+      const rx = pad;
+      const ry = pad;
+      const rw = width - pad * 2;
+      const rh = height - pad * 2;
+      const perim = 2 * (rw + rh);
+      ctx.globalCompositeOperation = 'screen';
+      ctx.globalAlpha = strength;
+
+      // Outer luminous aura
+      ctx.shadowColor = accentColor;
+      ctx.shadowBlur = 26 * ref;
+      ctx.strokeStyle = hexToRgba(accentColor, 0.85);
+      ctx.lineWidth = 6 * ref;
+      ctx.setLineDash([perim * 0.34, perim * 0.16]);
+      ctx.lineDashOffset = -(t * perim * 0.28);
+      ctx.strokeRect(rx, ry, rw, rh);
+
+      // Opposite secondary energy stream
+      ctx.shadowColor = secondaryColor;
+      ctx.strokeStyle = hexToRgba(secondaryColor, 0.75);
+      ctx.lineWidth = 4 * ref;
+      ctx.lineDashOffset = -(t * perim * 0.28) + perim * 0.5;
+      ctx.strokeRect(rx, ry, rw, rh);
+
+      // Hot white plasma core
+      ctx.shadowBlur = 8 * ref;
+      ctx.strokeStyle = 'rgba(255,255,255,0.92)';
+      ctx.lineWidth = 1.8 * ref;
+      ctx.lineDashOffset = -(t * perim * 0.28);
+      ctx.strokeRect(rx, ry, rw, rh);
+      break;
+    }
+
+    case 'rgb-prism-split': {
+      const offset = (6 + 10 * Math.abs(Math.sin(t * 3.8))) * ref * strength;
+      ctx.globalCompositeOperation = 'screen';
+      ctx.globalAlpha = strength * 0.42;
+
+      // Left crimson edge refraction & right cyan edge refraction
+      const leftGrad = ctx.createLinearGradient(0, 0, width * 0.32, 0);
+      leftGrad.addColorStop(0, hexToRgba(accentColor, 0.78));
+      leftGrad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = leftGrad;
+      ctx.fillRect(0, 0, width * 0.32, height);
+
+      const rightGrad = ctx.createLinearGradient(width, 0, width * 0.68, 0);
+      rightGrad.addColorStop(0, hexToRgba(secondaryColor, 0.78));
+      rightGrad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = rightGrad;
+      ctx.fillRect(width * 0.68, 0, width * 0.32, height);
+
+      // Kinetic RGB split scan bars
+      for (let i = 0; i < 4; i++) {
+        const y = ((Math.sin(t * 2.9 + i * 2.1) * 0.5 + 0.5) * height) % height;
+        const h = (4 + (i % 3) * 4) * ref;
+        ctx.fillStyle = hexToRgba(accentColor, 0.45);
+        ctx.fillRect(-offset, y, width, h);
+        ctx.fillStyle = hexToRgba(secondaryColor, 0.45);
+        ctx.fillRect(offset, y + 2 * ref, width, h);
+      }
+      break;
+    }
+
+    case 'radial-zoom-blur': {
+      ctx.globalCompositeOperation = 'screen';
+      const cx = width * 0.5;
+      const cy = height * 0.5;
+      const rays = 36;
+      const maxR = Math.hypot(width, height) * 0.6;
+      const innerR = Math.min(width, height) * 0.18;
+      ctx.translate(cx, cy);
+      for (let i = 0; i < rays; i++) {
+        const angle = (i / rays) * Math.PI * 2 + Math.sin(t * 1.4 + i) * 0.03;
+        const pulse = 0.35 + 0.65 * Math.abs(Math.sin(t * 4.2 + i * 1.7));
+        const r0 = innerR + (pulse * 40 * ref);
+        ctx.strokeStyle = hexToRgba(i % 3 === 0 ? accentColor : secondaryColor, strength * 0.38 * pulse);
+        ctx.lineWidth = (1.5 + (i % 3)) * ref;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(angle) * r0, Math.sin(angle) * r0);
+        ctx.lineTo(Math.cos(angle) * maxR, Math.sin(angle) * maxR);
+        ctx.stroke();
+      }
+      break;
+    }
+
+    case 'vhs-tracking-glitch': {
+      ctx.globalAlpha = strength * 0.78;
+      const barY = ((t * 0.32) % 1.2 - 0.1) * height;
+      const barH = 34 * ref;
+      // Rolling VHS tracking static band
+      const bandGrad = ctx.createLinearGradient(0, barY, 0, barY + barH);
+      bandGrad.addColorStop(0, 'rgba(255,255,255,0)');
+      bandGrad.addColorStop(0.35, hexToRgba(secondaryColor, 0.38));
+      bandGrad.addColorStop(0.5, 'rgba(255,255,255,0.65)');
+      bandGrad.addColorStop(0.65, hexToRgba(accentColor, 0.38));
+      bandGrad.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = bandGrad;
+      ctx.fillRect(0, barY, width, barH);
+
+      // Horizontal tracking noise ticks
+      for (let i = 0; i < 24; i++) {
+        const nx = ((Math.sin(t * 23 + i * 11.7) * 0.5 + 0.5) * width);
+        const ny = barY + ((i * 19) % Math.max(8, Math.round(barH)));
+        const nw = (18 + (i % 5) * 26) * ref;
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.7)' : hexToRgba(accentColor, 0.55);
+        ctx.fillRect(nx, ny, nw, 2 * ref);
+      }
+
+      // Bottom tape head-switch static edge
+      ctx.fillStyle = 'rgba(255,255,255,0.16)';
+      ctx.fillRect(0, height - 10 * ref, width, 10 * ref);
+      break;
+    }
+
+    case 'film-burn-leak': {
+      ctx.globalCompositeOperation = 'screen';
+      const swell = Math.sin(Math.min(1, progress) * Math.PI);
+      const alpha = strength * (0.35 + 0.65 * swell);
+      ctx.globalAlpha = alpha;
+
+      const x1 = width * (0.12 + 0.25 * Math.sin(t * 1.1));
+      const y1 = height * (0.25 + 0.2 * Math.cos(t * 0.9));
+      const g1 = ctx.createRadialGradient(x1, y1, 0, x1, y1, width * 0.58);
+      g1.addColorStop(0, hexToRgba('#FFFBEB', 0.9));
+      g1.addColorStop(0.28, hexToRgba(accentColor, 0.72));
+      g1.addColorStop(0.65, hexToRgba(secondaryColor, 0.34));
+      g1.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g1;
+      ctx.fillRect(0, 0, width, height);
+
+      const x2 = width * (0.88 - 0.18 * Math.cos(t * 1.3));
+      const y2 = height * 0.78;
+      const g2 = ctx.createRadialGradient(x2, y2, 0, x2, y2, width * 0.45);
+      g2.addColorStop(0, hexToRgba(accentColor, 0.68));
+      g2.addColorStop(0.55, hexToRgba(secondaryColor, 0.24));
+      g2.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g2;
+      ctx.fillRect(0, 0, width, height);
+      break;
+    }
+
+    case 'cinema-dust-particles': {
+      ctx.globalCompositeOperation = 'screen';
+      const count = 42;
+      for (let i = 0; i < count; i++) {
+        const seed = i * 137.508;
+        const px = ((Math.sin(seed) * 0.5 + 0.5) * width + t * (12 + (i % 5) * 6)) % (width + 40) - 20;
+        const py = ((Math.cos(seed * 1.3) * 0.5 + 0.5) * height + Math.sin(t * 0.9 + i) * 24 * ref) % height;
+        const r = (2 + (i % 7) * 2.4) * ref;
+        const twinkle = 0.35 + 0.65 * Math.abs(Math.sin(t * 1.8 + seed));
+        const g = ctx.createRadialGradient(px, py, 0, px, py, r * 2.2);
+        g.addColorStop(0, hexToRgba(i % 3 === 0 ? accentColor : secondaryColor, strength * 0.72 * twinkle));
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(px, py, r * 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      break;
+    }
+
+    case 'cc-snowfall': {
+      ctx.globalCompositeOperation = 'screen';
+      const count = 64;
+      for (let i = 0; i < count; i++) {
+        const depth = 0.4 + (i % 4) * 0.25;
+        const baseX = ((i * 73.13) % 100) / 100 * width;
+        const baseY = ((i * 41.79) % 100) / 100 * height;
+        const x = (baseX + Math.sin(t * 1.4 * depth + i) * 26 * ref + t * 18 * depth) % (width + 20);
+        const y = (baseY + t * 95 * depth * ref) % (height + 20);
+        const r = (1.8 + depth * 3.4) * ref;
+        ctx.fillStyle = hexToRgba(i % 3 === 0 ? secondaryColor : accentColor, strength * (0.35 + depth * 0.45));
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      break;
+    }
+
+    case 'cc-rainfall': {
+      ctx.globalCompositeOperation = 'screen';
+      const count = 78;
+      ctx.lineCap = 'round';
+      for (let i = 0; i < count; i++) {
+        const depth = 0.5 + (i % 4) * 0.22;
+        const x = (((i * 61.7) % 100) / 100 * width + t * 90 * depth * ref) % (width + 40) - 20;
+        const y = (((i * 29.3) % 100) / 100 * height + t * 540 * depth * ref) % (height + 80) - 40;
+        const len = (18 + depth * 28) * ref;
+        ctx.strokeStyle = hexToRgba(i % 4 === 0 ? secondaryColor : accentColor, strength * 0.48 * depth);
+        ctx.lineWidth = (0.9 + depth * 0.7) * ref;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + len * 0.18, y + len);
+        ctx.stroke();
+      }
+      break;
+    }
+
+    case 'halftone-dots': {
+      ctx.globalCompositeOperation = 'overlay';
+      const step = Math.max(10, Math.round(16 * ref));
+      const pulse = 0.72 + 0.28 * Math.sin(t * 2.4);
+      ctx.fillStyle = hexToRgba(accentColor, strength * 0.48);
+      for (let y = step * 0.5; y < height; y += step) {
+        const rowShift = ((Math.round(y / step) % 2) * step) * 0.5;
+        for (let x = rowShift; x < width; x += step) {
+          const dist = Math.hypot((x - width * 0.5) / width, (y - height * 0.5) / height);
+          const r = Math.max(1, (step * 0.28) * (0.45 + dist * 0.9) * pulse);
+          ctx.beginPath();
+          ctx.arc(x, y, r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      break;
+    }
+
+    case 'crt-phosphor-grid': {
+      ctx.globalAlpha = strength * 0.55;
+      // Fine horizontal scanlines
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      const pitch = Math.max(3, Math.round(4 * ref));
+      for (let y = 0; y < height; y += pitch) {
+        ctx.fillRect(0, y, width, Math.max(1, pitch * 0.4));
+      }
+      // Subtle vertical RGB phosphor columns
+      ctx.globalCompositeOperation = 'screen';
+      const colW = Math.max(4, Math.round(8 * ref));
+      ctx.fillStyle = hexToRgba(accentColor, 0.14);
+      for (let x = 0; x < width; x += colW * 2) {
+        ctx.fillRect(x, 0, 1.5, height);
+      }
+      // Rolling CRT refresh hum bar
+      const humY = ((t * 0.55) % 1.2 - 0.1) * height;
+      const hum = ctx.createLinearGradient(0, humY, 0, humY + 64 * ref);
+      hum.addColorStop(0, 'rgba(255,255,255,0)');
+      hum.addColorStop(0.5, hexToRgba(secondaryColor, 0.24));
+      hum.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = hum;
+      ctx.fillRect(0, humY, width, 64 * ref);
+      break;
+    }
+
+    case 'vegas-stroke-chase': {
+      const pad = 26 * ref;
+      const rw = width - pad * 2;
+      const rh = height - pad * 2;
+      const perim = 2 * (rw + rh);
+      ctx.globalCompositeOperation = 'screen';
+      ctx.globalAlpha = strength;
+      ctx.lineCap = 'round';
+      ctx.shadowColor = accentColor;
+      ctx.shadowBlur = 18 * ref;
+      ctx.strokeStyle = accentColor;
+      ctx.lineWidth = 4.5 * ref;
+      ctx.setLineDash([perim * 0.14, perim * 0.36]);
+      ctx.lineDashOffset = -(t * perim * 0.42);
+      ctx.strokeRect(pad, pad, rw, rh);
+
+      ctx.shadowColor = secondaryColor;
+      ctx.strokeStyle = secondaryColor;
+      ctx.lineWidth = 2.5 * ref;
+      ctx.lineDashOffset = -(t * perim * 0.42) + perim * 0.25;
+      ctx.strokeRect(pad, pad, rw, rh);
+      break;
+    }
+
+    case 'strobe-shutter': {
+      const freq = 6.5;
+      const strobe = Math.sin(t * freq * Math.PI) > 0.55 ? 1 : 0;
+      if (strobe) {
+        ctx.globalCompositeOperation = 'screen';
+        ctx.globalAlpha = strength * 0.52;
+        const g = ctx.createRadialGradient(width * 0.5, height * 0.5, 0, width * 0.5, height * 0.5, width * 0.72);
+        g.addColorStop(0, accentColor);
+        g.addColorStop(1, hexToRgba(secondaryColor, 0.25));
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, width, height);
+      }
+      break;
+    }
+
+    case 'digital-glitch-blocks': {
+      const stepTime = Math.floor(t * 10);
+      ctx.globalCompositeOperation = 'screen';
+      ctx.globalAlpha = strength * 0.78;
+      for (let i = 0; i < 14; i++) {
+        const hSeed = Math.sin(stepTime * 19.3 + i * 7.13);
+        if (hSeed < -0.15) continue;
+        const bx = ((Math.sin(stepTime * 3.7 + i * 29.1) * 0.5 + 0.5) * width * 0.85);
+        const by = ((Math.cos(stepTime * 5.1 + i * 17.7) * 0.5 + 0.5) * height * 0.9);
+        const bw = (36 + (i % 5) * 44) * ref;
+        const bh = (6 + (i % 4) * 9) * ref;
+        ctx.fillStyle = i % 2 === 0 ? hexToRgba(accentColor, 0.52) : hexToRgba(secondaryColor, 0.52);
+        ctx.fillRect(bx, by, bw, bh);
+        ctx.fillStyle = 'rgba(255,255,255,0.35)';
+        ctx.fillRect(bx + 4 * ref, by, bw * 0.35, 2 * ref);
+      }
+      break;
+    }
+
+    case 'lens-iris-vignette': {
+      const openFactor = 0.55 + 0.25 * Math.sin(t * 1.1);
+      const innerR = Math.min(width, height) * (0.28 + openFactor * 0.24);
+      const outerR = Math.hypot(width, height) * 0.58;
+      const grad = ctx.createRadialGradient(width * 0.5, height * 0.5, innerR, width * 0.5, height * 0.5, outerR);
+      grad.addColorStop(0, 'rgba(0,0,0,0)');
+      grad.addColorStop(0.75, hexToRgba(secondaryColor, strength * 0.78));
+      grad.addColorStop(1, hexToRgba(secondaryColor, strength * 0.96));
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, width, height);
+
+      // Subtle optical aperture ring highlight
+      ctx.strokeStyle = hexToRgba(accentColor, strength * 0.32);
+      ctx.lineWidth = 1.5 * ref;
+      ctx.beginPath();
+      ctx.arc(width * 0.5, height * 0.5, innerR * 1.04, 0, Math.PI * 2);
+      ctx.stroke();
+      break;
+    }
+
+    case 'prism-light-refraction': {
+      ctx.globalCompositeOperation = 'screen';
+      ctx.globalAlpha = strength * 0.65;
+      const shift = Math.sin(t * 0.9) * width * 0.08;
+      const bands = [
+        { x: width * 0.14 + shift, color: '#38BDF8' },
+        { x: width * 0.19 + shift, color: '#A855F7' },
+        { x: width * 0.82 - shift, color: '#F59E0B' },
+        { x: width * 0.87 - shift, color: '#F43F5E' },
+      ];
+      for (const b of bands) {
+        ctx.save();
+        ctx.translate(b.x, height * 0.5);
+        ctx.rotate(0.28);
+        const g = ctx.createLinearGradient(-48 * ref, 0, 48 * ref, 0);
+        g.addColorStop(0, 'rgba(0,0,0,0)');
+        g.addColorStop(0.5, hexToRgba(b.color, 0.62));
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(-48 * ref, -height, 96 * ref, height * 2);
+        ctx.restore();
+      }
+      break;
+    }
+
+    case 'cinema-flash-transition': {
+      ctx.globalCompositeOperation = 'screen';
+      const peak = Math.pow(Math.sin(Math.min(1, progress) * Math.PI), 1.6);
+      const flash = strength * (0.2 + 0.8 * peak);
+      const g = ctx.createRadialGradient(width * 0.5, height * 0.5, 0, width * 0.5, height * 0.5, Math.max(width, height) * 0.7);
+      g.addColorStop(0, hexToRgba(accentColor, flash));
+      g.addColorStop(0.6, hexToRgba(secondaryColor, flash * 0.65));
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, width, height);
+      break;
+    }
+
+    case 'echo-trail-rings': {
+      ctx.globalCompositeOperation = 'screen';
+      const cx = width * 0.5;
+      const cy = height * 0.5;
+      for (let i = 0; i < 6; i++) {
+        const phase = ((t * 0.55) + i / 6) % 1;
+        const rw = width * (0.22 + phase * 0.76);
+        const rh = height * (0.22 + phase * 0.76);
+        const alpha = (1 - phase) * strength * 0.68;
+        ctx.strokeStyle = hexToRgba(i % 2 === 0 ? accentColor : secondaryColor, alpha);
+        ctx.lineWidth = (2.8 - phase * 1.8) * ref;
+        ctx.strokeRect(cx - rw * 0.5, cy - rh * 0.5, rw, rh);
+      }
+      break;
+    }
+  }
+
+  ctx.restore();
+}
+

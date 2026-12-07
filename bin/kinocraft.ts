@@ -86,7 +86,7 @@ Commands:
   stats                                   Show inventory counts across all templates, styles, and assets
   templates [--query q] [--category c]    Search 500 multi-track video templates
             [--style s] [--ratio 16:9|9:16|1:1|4:5] [--limit 20] [--json]
-  assets    [--category broll|music|motion|animation|text|caption|vfx|sfx|all]
+  assets    [--category after-effects|broll|music|motion|animation|text|caption|vfx|sfx|all]
             [--sub subcategory] [--query q] [--limit 20] [--json]
   styles    [--json]                      List all Style Kits and Film LUT profiles
   inspect   <id>                          Output full JSON spec for a template, asset, style kit, or LUT

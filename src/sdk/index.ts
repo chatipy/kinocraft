@@ -1,3 +1,8 @@
+import {
+  AFTER_EFFECTS_ASSETS,
+  AFTER_EFFECTS_CATALOG,
+  AFTER_EFFECTS_SUBCATEGORIES,
+} from '../data/afterEffectsCatalog';
 import { ANIMATION_KEYFRAMES_ASSETS, ANIMATION_SUBCATEGORIES } from '../data/animationsCatalog';
 import {
   BACKGROUND_MUSIC_ASSETS,
@@ -41,6 +46,9 @@ import {
 
 export * from '../types/studio';
 export {
+  AFTER_EFFECTS_ASSETS,
+  AFTER_EFFECTS_CATALOG,
+  AFTER_EFFECTS_SUBCATEGORIES,
   ANIMATION_KEYFRAMES_ASSETS,
   ANIMATION_SUBCATEGORIES,
   ASPECT_RATIOS,
@@ -83,6 +91,7 @@ export const KINOCRAFT_MANIFEST = {
   license: 'MIT',
   counts: {
     templates: VIDEO_TEMPLATES_500.length,
+    afterEffects: AFTER_EFFECTS_ASSETS.length,
     motionGraphics: MOTION_GRAPHICS_ASSETS.length,
     animationsAndKeyframes: ANIMATION_KEYFRAMES_ASSETS.length,
     brollAndCutaways: BROLL_CUTAWAYS_ASSETS.length,
@@ -94,6 +103,7 @@ export const KINOCRAFT_MANIFEST = {
   },
   templateCategories: TEMPLATE_CATEGORIES,
   templateDesignStyles: TEMPLATE_DESIGN_STYLES,
+  afterEffectsSubcategories: AFTER_EFFECTS_SUBCATEGORIES,
   motionSubcategories: MOTION_GRAPHICS_SUBCATEGORIES,
   animationSubcategories: ANIMATION_SUBCATEGORIES,
   brollSubcategories: BROLL_SUBCATEGORIES,

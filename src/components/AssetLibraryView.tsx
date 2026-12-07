@@ -1,14 +1,23 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Bookmark, Download, Film, Loader2, Music, Pause, Play, Plus, Search } from 'lucide-react';
+import { AFTER_EFFECTS_SUBCATEGORIES } from '../data/afterEffectsCatalog';
 import { ANIMATION_SUBCATEGORIES } from '../data/animationsCatalog';
 import { BACKGROUND_MUSIC_GENRES } from '../data/backgroundMusicCatalog';
 import { BROLL_SUBCATEGORIES } from '../data/brollCatalog';
 import { MOTION_GRAPHICS_SUBCATEGORIES } from '../data/motionGraphicsCatalog';
 import { FOOTAGE_PLATES, LIBRARY_ASSETS, LUT_PRESETS } from '../data/presets';
+import { drawAfterEffectLayer } from '../engine/canvasRenderer';
 import { triggerBlobDownload } from '../engine/exportUtils';
 import { musicEngine } from '../engine/musicEngine';
 import { sfxEngine } from '../engine/sfxEngine';
-import { BrollPreset, KeyframePreset, LibraryAsset, MusicTrackId, MusicTrackPreset } from '../types/studio';
+import {
+  AfterEffectPreset,
+  BrollPreset,
+  KeyframePreset,
+  LibraryAsset,
+  MusicTrackId,
+  MusicTrackPreset,
+} from '../types/studio';
 
 interface AssetLibraryViewProps {
   favorites: string[];
@@ -17,10 +26,22 @@ interface AssetLibraryViewProps {
   onUseBrollAsBase?: (broll: BrollPreset) => void;
 }
 
-type FilterKey = 'all' | 'broll' | 'music' | 'motion' | 'animation' | 'text' | 'caption' | 'vfx' | 'sfx' | 'saved';
+type FilterKey =
+  | 'all'
+  | 'after-effects'
+  | 'broll'
+  | 'music'
+  | 'motion'
+  | 'animation'
+  | 'text'
+  | 'caption'
+  | 'vfx'
+  | 'sfx'
+  | 'saved';
 
 const FILTERS: { id: FilterKey; label: string }[] = [
   { id: 'all', label: 'All Assets' },
+  { id: 'after-effects', label: 'After Effects' },
   { id: 'broll', label: 'B-roll & Cutaways' },
   { id: 'music', label: 'Background Music' },
   { id: 'motion', label: 'Motion Graphics' },
@@ -31,6 +52,84 @@ const FILTERS: { id: FilterKey; label: string }[] = [
   { id: 'sfx', label: 'Sound Effects' },
   { id: 'saved', label: 'Saved' },
 ];
+
+function AfterEffectSpecimenPreview({ fx, plateSrc }: { fx: AfterEffectPreset; plateSrc: string }) {
+  const [hovered, setHovered] = useState(false);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    let rafId = 0;
+    let simTime = 1.15;
+    let lastTs = performance.now();
+
+    const renderFrame = (now: number) => {
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+      if (hovered && !prefersReduced) {
+        simTime = (simTime + dt) % Math.max(2, fx.duration);
+      }
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      drawAfterEffectLayer({
+        ctx,
+        kind: fx.kind,
+        width: canvas.width,
+        height: canvas.height,
+        localTime: simTime,
+        progress: (simTime % fx.duration) / fx.duration,
+        fadeEnv: 1,
+        intensity: fx.intensity,
+        speed: fx.speed,
+        accentColor: fx.accentColor,
+        secondaryColor: fx.secondaryColor,
+      });
+
+      if (hovered && !prefersReduced) {
+        rafId = window.requestAnimationFrame(renderFrame);
+      }
+    };
+
+    rafId = window.requestAnimationFrame(renderFrame);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [fx, hovered]);
+
+  return (
+    <div
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      className="w-full h-full relative overflow-hidden bg-[#06080D] select-none"
+    >
+      <img
+        src={plateSrc}
+        alt={fx.title}
+        loading="lazy"
+        referrerPolicy="no-referrer"
+        className="w-full h-full object-cover opacity-75"
+      />
+      <canvas
+        ref={canvasRef}
+        width={320}
+        height={180}
+        aria-hidden="true"
+        className="absolute inset-0 w-full h-full pointer-events-none"
+      />
+      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/25 pointer-events-none" />
+      <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between gap-2 text-[10px] font-mono-tabular text-white/90 pointer-events-none">
+        <span className="truncate">{fx.aeReference}</span>
+        <span className="text-amber-300 shrink-0">{hovered ? 'Live FX' : 'Hover FX'}</span>
+      </div>
+    </div>
+  );
+}
 
 function BrollSpecimenPreview({ broll }: { broll: BrollPreset }) {
   const [hovered, setHovered] = useState(false);
@@ -677,7 +776,8 @@ export function AssetLibraryView({
   onAddToStudio,
   onUseBrollAsBase,
 }: AssetLibraryViewProps) {
-  const [filter, setFilter] = useState<FilterKey>('broll');
+  const [filter, setFilter] = useState<FilterKey>('after-effects');
+  const [aeSub, setAeSub] = useState<string>('All');
   const [brollSub, setBrollSub] = useState<string>('All');
   const [motionSub, setMotionSub] = useState<string>('All');
   const [animSub, setAnimSub] = useState<string>('All');
@@ -743,6 +843,7 @@ export function AssetLibraryView({
   const counts = useMemo(() => {
     const map: Record<FilterKey, number> = {
       all: LIBRARY_ASSETS.length,
+      'after-effects': 0,
       broll: 0,
       music: 0,
       motion: 0,
@@ -763,6 +864,7 @@ export function AssetLibraryView({
     return LIBRARY_ASSETS.filter((asset) => {
       if (filter === 'saved' && !favorites.includes(asset.id)) return false;
       if (filter !== 'all' && filter !== 'saved' && asset.category !== filter) return false;
+      if (filter === 'after-effects' && aeSub !== 'All' && asset.subCategory !== aeSub) return false;
       if (filter === 'broll' && brollSub !== 'All' && asset.subCategory !== brollSub) return false;
       if (filter === 'motion' && motionSub !== 'All' && asset.subCategory !== motionSub) return false;
       if (filter === 'animation' && animSub !== 'All' && asset.subCategory !== animSub) return false;
@@ -774,7 +876,7 @@ export function AssetLibraryView({
       }
       return true;
     });
-  }, [filter, brollSub, motionSub, animSub, musicGenre, query, favorites]);
+  }, [filter, aeSub, brollSub, motionSub, animSub, musicGenre, query, favorites]);
 
   return (
     <div className="max-w-[1440px] mx-auto w-full px-5 lg:px-8 py-8 space-y-6">
@@ -783,10 +885,10 @@ export function AssetLibraryView({
         <div className="space-y-1.5 max-w-2xl">
           <p className="text-xs font-medium text-amber-400">Free Production Library</p>
           <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#F5F6F8]">
-            B-Roll & Cutaways, Background Music, Motion Graphics & Keyframes
+            After Effects, B-Roll, Background Music, Motion Graphics & Keyframes
           </h1>
           <p className="text-sm text-[#9BA3B4]">
-            Browse 100 copyright-free B-roll & Cutaways, 10 background music tracks, 100 Motion Graphics, 100 cubic-bezier Animation & Keyframes, titles, captions, LUTs, and SFX.
+            Browse 20 real-time After Effects compositing presets, 100 copyright-free B-roll & Cutaways, 10 background music tracks, 100 Motion Graphics, 100 cubic-bezier Animation & Keyframes, titles, captions, LUTs, and SFX.
           </p>
         </div>
 
@@ -796,7 +898,7 @@ export function AssetLibraryView({
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search B-roll, music, motion, keyframes..."
+            placeholder="Search After Effects, B-roll, music, motion..."
             className="w-full pl-10 pr-4 py-2.5 rounded-lg bg-[#11141C] border border-[#232937] focus:border-amber-500 text-sm text-[#F5F6F8] placeholder:text-[#6E778B] outline-none"
           />
         </div>
@@ -812,6 +914,7 @@ export function AssetLibraryView({
                 type="button"
                 onClick={() => {
                   setFilter(f.id);
+                  if (f.id !== 'after-effects') setAeSub('All');
                   if (f.id !== 'broll') setBrollSub('All');
                   if (f.id !== 'motion') setMotionSub('All');
                   if (f.id !== 'animation') setAnimSub('All');
@@ -832,6 +935,34 @@ export function AssetLibraryView({
             Showing {filtered.length} of {LIBRARY_ASSETS.length} assets
           </span>
         </div>
+
+        {/* After Effects Sub-Category Filter Bar */}
+        {filter === 'after-effects' && (
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+              {AFTER_EFFECTS_SUBCATEGORIES.map((sub) => {
+                const active = aeSub === sub;
+                return (
+                  <button
+                    key={sub}
+                    type="button"
+                    onClick={() => setAeSub(sub)}
+                    className={`px-3 py-1.5 rounded-md text-xs font-medium border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                      active
+                        ? 'bg-amber-500/15 border-amber-500/50 text-amber-300'
+                        : 'bg-[#0E1117] border-[#1F2430] text-[#8C95A8] hover:text-[#E2E6EF]'
+                    }`}
+                  >
+                    {sub}
+                  </button>
+                );
+              })}
+            </div>
+            <span className="text-xs text-[#9BA3B4] font-mono-tabular">
+              20 Live 60fps Compositing Adjustment Layers · Hover to Preview
+            </span>
+          </div>
+        )}
 
         {/* Motion Graphics Sub-Category Filter Bar */}
         {filter === 'motion' && (
@@ -1033,6 +1164,8 @@ export function AssetLibraryView({
                           <span>Audition Sound</span>
                         </button>
                       </div>
+                    ) : asset.category === 'after-effects' && asset.afterEffectPreset ? (
+                      <AfterEffectSpecimenPreview fx={asset.afterEffectPreset} plateSrc={plate.src} />
                     ) : asset.category === 'broll' && asset.brollPreset ? (
                       <BrollSpecimenPreview broll={asset.brollPreset} />
                     ) : asset.category === 'music' && asset.musicPreset ? (
@@ -1096,11 +1229,13 @@ export function AssetLibraryView({
                     <span>
                       {asset.category === 'vfx'
                         ? 'Apply Grade in Studio'
-                        : asset.category === 'animation'
-                          ? 'Apply Keyframe to Layer'
-                          : asset.category === 'broll'
-                            ? 'Add Cutaway'
-                            : 'Add to Timeline'}
+                        : asset.category === 'after-effects'
+                          ? 'Add Effect Layer'
+                          : asset.category === 'animation'
+                            ? 'Apply Keyframe to Layer'
+                            : asset.category === 'broll'
+                              ? 'Add Cutaway'
+                              : 'Add to Timeline'}
                     </span>
                   </button>
 
