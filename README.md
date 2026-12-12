@@ -121,8 +121,38 @@ Open `http://localhost:3000` to use the 60fps HTML5 Canvas compositor, multi-tra
 
 ---
 
+## Deploy on Netlify at `https://vidcine.com/kinocraft`
+
+This repository includes a pre-configured `netlify.toml` that builds KinoCraft with `VITE_BASE_PATH=/kinocraft/` so all JavaScript bundles, stylesheets, and cinema plate images load cleanly under `/kinocraft/`.
+
+1. **Deploy `chatipy/kinocraft` on Netlify** (`https://kinocrafts.netlify.app`) — Netlify automatically reads `netlify.toml` and builds with base path `/kinocraft/`.
+2. **Proxy `/kinocraft` from your main `vidcine.com` Netlify repo** by adding these rules to your `vidcine.com` site's `netlify.toml` (above any catch-all `/*` SPA redirect):
+
+```toml
+[[redirects]]
+  from = "/kinocraft"
+  to = "https://kinocrafts.netlify.app/"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/kinocraft/*"
+  to = "https://kinocrafts.netlify.app/:splat"
+  status = 200
+  force = true
+```
+
+*(If you use a `_redirects` file in your `vidcine.com` repo instead, add:)*
+```text
+/kinocraft   https://kinocrafts.netlify.app/        200!
+/kinocraft/* https://kinocrafts.netlify.app/:splat  200!
+```
+
+---
+
 ## Repository & Community
 
+- **Live Studio**: [https://vidcine.com/kinocraft](https://vidcine.com/kinocraft)
 - **GitHub Repository**: [https://github.com/chatipy/kinocraft](https://github.com/chatipy/kinocraft)
 
 Install KinoCraft templates, styles, After Effects, and copyright-free assets directly in Claude Code, Antigravity, or Codex:

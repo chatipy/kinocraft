@@ -1,0 +1,24 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  VITE_BASE_PATH = "/kinocraft/"
+
+# Allow requests to /kinocraft/* to resolve directly against dist/
+# both when proxied from https://vidcine.com/kinocraft and when visited
+# directly on this Netlify site.
+[[redirects]]
+  from = "/kinocraft/*"
+  to = "/:splat"
+  status = 200
+
+[[redirects]]
+  from = "/kinocraft"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

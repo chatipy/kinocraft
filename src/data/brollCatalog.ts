@@ -1,16 +1,17 @@
 import { BrollFrameStyle, BrollPreset, LibraryAsset } from '../types/studio';
+import { withBasePath } from '../utils/assetPath';
 
 export const BROLL_PLATE_SOURCES = {
-  tokyo: '/src/assets/images/footage_tokyo_night_1796634686401.jpg',
-  studio: '/src/assets/images/footage_studio_creator_1796634686539.jpg',
-  alpine: '/src/assets/images/footage_alpine_drone_1796634687009.jpg',
-  auto: '/src/assets/images/footage_automotive_motion_1796634688155.jpg',
-  coffee: '/src/assets/images/broll_coffee_pour_1796639009711.jpg',
-  ocean: '/src/assets/images/broll_ocean_aerial_1796639010408.jpg',
-  tech: '/src/assets/images/broll_tech_workspace_1796639010843.jpg',
-  city: '/src/assets/images/broll_city_hyperlapse_1796639010834.jpg',
-  forest: '/src/assets/images/broll_nature_forest_1796639012396.jpg',
-  light: '/src/assets/images/broll_abstract_light_1796639013630.jpg',
+  tokyo: withBasePath('src/assets/images/footage_tokyo_night_1796634686401.jpg'),
+  studio: withBasePath('src/assets/images/footage_studio_creator_1796634686539.jpg'),
+  alpine: withBasePath('src/assets/images/footage_alpine_drone_1796634687009.jpg'),
+  auto: withBasePath('src/assets/images/footage_automotive_motion_1796634688155.jpg'),
+  coffee: withBasePath('src/assets/images/broll_coffee_pour_1796639009711.jpg'),
+  ocean: withBasePath('src/assets/images/broll_ocean_aerial_1796639010408.jpg'),
+  tech: withBasePath('src/assets/images/broll_tech_workspace_1796639010843.jpg'),
+  city: withBasePath('src/assets/images/broll_city_hyperlapse_1796639010834.jpg'),
+  forest: withBasePath('src/assets/images/broll_nature_forest_1796639012396.jpg'),
+  light: withBasePath('src/assets/images/broll_abstract_light_1796639013630.jpg'),
 } as const;
 
 type PlateKey = keyof typeof BROLL_PLATE_SOURCES;
